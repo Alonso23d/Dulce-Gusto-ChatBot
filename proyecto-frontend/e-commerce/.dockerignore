@@ -1,4 +1,10 @@
 node_modules
 dist
+.env
 .env.local
 .git
+.vscode
+.idea
+*.log
+yarn-error.log
+npm-debug.log*
