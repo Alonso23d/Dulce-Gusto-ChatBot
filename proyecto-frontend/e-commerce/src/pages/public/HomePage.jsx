@@ -66,46 +66,149 @@ export default function HomePage() {
   return (
     <div>
 
-      {/* ── Hero ── */}
-      <section className="relative bg-[#fdf2e2] overflow-hidden">
-        <div className="absolute inset-0 opacity-40 bg-[url('https://www.transparenttextures.com/patterns/cream-paper.png')]" />
-        
-        {/* Background Image on the right side */}
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[65%] pointer-events-none">
-          <img 
-            src="/hero-light.jpg" 
-            onError={(e) => { e.target.onerror = null; e.target.src = heroImg }}
-            alt="Fondo de pastelería" 
-            className="absolute inset-0 w-full h-full object-cover object-left" 
-          />
-          {/* Subtle gradient only on the edges to fade into the background */}
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-64 bg-gradient-to-r from-[#fdf2e2] via-[#fdf2e2]/90 to-transparent" />
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-32 bg-[#fdf2e2]" style={{ filter: 'blur(10px)', transform: 'translateX(-50%)' }} />
-        </div>
+      {/* ── Hero con Mosaico Boutique (Opción 3) ── */}
+      <section className="relative bg-[#fdf9f3] overflow-hidden py-12 lg:py-20 border-b border-[#f0e5d8]">
+        {/* Patrón de fondo y resplandores cálidos */}
+        <div className="absolute inset-0 opacity-30 bg-[radial-gradient(#e5d5c0_1px,transparent_1px)] [background-size:18px_18px] pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-amber-200/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 right-10 w-96 h-96 bg-purple-200/30 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-24 lg:py-36 flex items-center">
-          <div className="w-full lg:w-1/2 text-center lg:text-left z-10 relative">
-            <div className="inline-flex items-center gap-2 bg-[#f6eaff] text-[#9333ea] text-sm font-semibold px-5 py-2 rounded-full mb-6 shadow-sm">
-              <Star size={16} className="fill-[#9333ea] text-[#9333ea]" />
-              +500 clientes satisfechos en Lima
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+            
+            {/* Columna Izquierda: Mensaje & Llamado a la acción */}
+            <div className="lg:col-span-6 text-center lg:text-left z-10 space-y-6">
+              <div className="inline-flex items-center gap-2 bg-[#f4ebfb] text-[#842ecb] border border-[#e8d5f7] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-2xs">
+                <Star size={15} className="fill-[#842ecb] text-[#842ecb]" />
+                <span>+500 clientes satisfechos en Lima</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-900 leading-[1.12] tracking-tight">
+                Pasteles que <br className="hidden sm:block" /> cuentan{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-amber-700 to-rose-600">
+                  historias dulces
+                </span>
+              </h1>
+
+              <p className="text-gray-600 text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium">
+                Tortas artesanales de alta pastelería, cupcakes decorados a mano y macarons franceses elaborados con ingredientes 100% naturales.
+              </p>
+
+              {/* Botones de acción */}
+              <div className="flex flex-wrap gap-3.5 justify-center lg:justify-start pt-2">
+                <Link to="/catalogo" className="btn-primary text-sm sm:text-base py-3 px-7 rounded-2xl shadow-lg shadow-brand-500/25 font-bold inline-flex items-center gap-2">
+                  <span>Ver catálogo completo</span>
+                  <ChevronRight size={17} />
+                </Link>
+                <Link
+                  to="/personalizar"
+                  className="inline-flex items-center gap-2 text-sm sm:text-base py-3 px-6 rounded-2xl border-2 border-brand-600 text-brand-700 bg-white/90 hover:bg-brand-50 font-bold transition-all shadow-xs"
+                >
+                  <Sparkles size={17} className="text-brand-600" />
+                  <span>Diseña con IA</span>
+                </Link>
+              </div>
+
+              {/* Sellos de confianza */}
+              <div className="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs font-semibold text-gray-500">
+                <span className="flex items-center gap-1.5">
+                  <Truck size={14} className="text-brand-600" />
+                  <span>Delivery hoy en Lima</span>
+                </span>
+                <span className="text-gray-300">•</span>
+                <span className="flex items-center gap-1.5">
+                  <CakeSlice size={14} className="text-amber-600" />
+                  <span>Horneado artesanal diario</span>
+                </span>
+              </div>
             </div>
-            <h1 className="text-5xl lg:text-7xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight drop-shadow-sm">
-              Pasteles que <br className="hidden lg:block" /> cuentan{' '}
-              <span className="text-[#a67c00]">historias</span>
-            </h1>
-            <p className="text-gray-800 text-lg mb-8 max-w-lg mx-auto lg:mx-0 font-medium drop-shadow-sm">
-              Tortas artesanales, cupcakes y macarons elaborados con ingredientes premium.
-              Delivery en todo Lima el mismo día.
-            </p>
-            <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
-              <Link to="/catalogo" className="btn-primary btn-lg px-8 shadow-lg shadow-brand-500/30">
-                Ver catálogo <ChevronRight size={18} />
-              </Link>
-              <Link to="/personalizar" className="btn-lg border-2 border-purple-900 text-purple-950 bg-white/80 hover:bg-purple-900 hover:text-white transition-all rounded-xl font-bold px-7 flex items-center gap-2 shadow-sm">
-                <Sparkles size={18} className="text-purple-600" />
-                Pide con IA
-              </Link>
+
+            {/* Columna Derecha: Mosaico Boutique Collage */}
+            <div className="lg:col-span-6 relative">
+              {/* Fondo decorativo orgánico */}
+              <div className="absolute inset-0 bg-gradient-to-tr from-amber-100/60 via-rose-50/50 to-purple-100/50 rounded-3xl transform rotate-1 scale-102 -z-10" />
+
+              <div className="grid grid-cols-12 gap-3.5 sm:gap-4 p-2 sm:p-4">
+                {/* Foto 1 (Principal - Grande a la izquierda) */}
+                <div className="col-span-7 relative group">
+                  <div className="relative overflow-hidden rounded-3xl shadow-xl border-4 border-white aspect-[4/5] bg-amber-50">
+                    <img
+                      src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&auto=format&fit=crop&q=80"
+                      alt="Torta artesanal de autor"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-gray-950/70 via-transparent to-transparent" />
+                    <div className="absolute bottom-3 left-3 right-3 text-white">
+                      <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500 text-gray-950 mb-1">
+                        Más vendida
+                      </span>
+                      <p className="font-bold text-xs sm:text-sm drop-shadow-sm leading-tight">
+                        Torta Suprema de Chocolate
+                      </p>
+                      <p className="text-[11px] text-amber-200 font-semibold">
+                        S/ 95.00
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Columna con Fotos 2 y 3 (Derecha) */}
+                <div className="col-span-5 flex flex-col gap-3.5 sm:gap-4">
+                  {/* Foto 2 (Superior derecha - Macarons) */}
+                  <div className="relative group flex-1">
+                    <div className="relative overflow-hidden rounded-2xl shadow-lg border-4 border-white h-full min-h-[140px] sm:min-h-[160px] aspect-square bg-rose-50">
+                      <img
+                        src="https://images.unsplash.com/photo-1569864358642-9d1684040f43?w=600&auto=format&fit=crop&q=80"
+                        alt="Macarons artesanales"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-gray-950/60 via-transparent to-transparent" />
+                      <div className="absolute bottom-2 left-2 right-2 text-white">
+                        <p className="font-bold text-[11px] sm:text-xs leading-tight">
+                          Macarons Franceses
+                        </p>
+                        <p className="text-[10px] text-amber-200 font-medium">
+                          100% Almendra
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Foto 3 (Inferior derecha - Cupcakes) */}
+                  <div className="relative group flex-1">
+                    <div className="relative overflow-hidden rounded-2xl shadow-lg border-4 border-white h-full min-h-[140px] sm:min-h-[160px] aspect-square bg-purple-50">
+                      <img
+                        src="https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?w=600&auto=format&fit=crop&q=80"
+                        alt="Cupcakes decorados"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-gray-950/60 via-transparent to-transparent" />
+                      <div className="absolute bottom-2 left-2 right-2 text-white">
+                        <p className="font-bold text-[11px] sm:text-xs leading-tight">
+                          Cupcakes Gourmet
+                        </p>
+                        <p className="text-[10px] text-amber-200 font-medium">
+                          Pack de 6 y 12 und.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Píldora Flotante Decorativa (Badge Estilo Atelier) */}
+              <div className="absolute -bottom-3 left-6 sm:left-10 bg-white/95 backdrop-blur-md border border-[#eddccb] px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5 z-20">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-400 to-rose-400 flex items-center justify-center text-gray-950 shadow-xs">
+                  <Sparkles size={16} />
+                </div>
+                <div>
+                  <p className="text-[11px] font-extrabold text-gray-900 leading-none">Pastelería de Autor</p>
+                  <p className="text-[10px] text-gray-500 font-medium mt-0.5">Recetas exclusivas en Lima</p>
+                </div>
+              </div>
             </div>
+
           </div>
         </div>
       </section>
@@ -187,10 +290,15 @@ export default function HomePage() {
                   to={`/producto/${p.slug}`}
                   className="shrink-0 w-52 bg-white rounded-2xl border border-gray-100 shadow-card hover:shadow-card-hover transition-all overflow-hidden group"
                 >
-                  <div className="aspect-square overflow-hidden bg-gradient-to-br from-brand-50 to-rose-50">
+                  <div className="aspect-square overflow-hidden bg-gradient-to-br from-brand-50 to-rose-50 flex items-center justify-center">
                     {p.image
-                      ? <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      : <div className="w-full h-full flex items-center justify-center"><Cake size={40} className="text-brand-300" /></div>
+                      ? <img
+                          src={p.image}
+                          alt={p.name}
+                          onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      : <Cake size={40} className="text-brand-300" />
                     }
                   </div>
                   <div className="p-3">

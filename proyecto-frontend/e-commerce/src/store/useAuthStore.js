@@ -24,6 +24,8 @@ export const useAuthStore = create((set) => ({
     try { await api.post('/auth/logout') } catch {}
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    localStorage.removeItem('dulce_last_order')
+    localStorage.removeItem('cart')
     set({ user: null, token: null })
   },
 

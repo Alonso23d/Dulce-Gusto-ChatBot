@@ -9,6 +9,7 @@ import ProductPage from './pages/public/ProductPage'
 import CartPage from './pages/public/CartPage'
 import CheckoutPage from './pages/public/CheckoutPage'
 import TrackingPage from './pages/public/TrackingPage'
+import MyOrdersPage from './pages/public/MyOrdersPage'
 import AboutPage from './pages/public/AboutPage'
 import CakeCustomizerPage from './pages/public/CakeCustomizerPage'
 
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="producto/:slug" element={<ProductPage />} />
           <Route path="carrito" element={<CartPage />} />
           <Route path="checkout" element={<CustomerGuard><CheckoutPage /></CustomerGuard>} />
+          <Route path="mis-pedidos" element={<MyOrdersPage />} />
           <Route path="seguimiento/:orderNumber" element={<TrackingPage />} />
           <Route path="nosotros" element={<AboutPage />} />
         </Route>

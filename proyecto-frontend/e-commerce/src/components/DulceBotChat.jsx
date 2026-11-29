@@ -32,7 +32,7 @@ export default function DulceBotChat({ onCakeUpdate, isFloating = false, onClose
         'Boda o Aniversario 💍',
         'Fiesta Infantil 🧸',
         'Graduación 🎓',
-        'Para 20 personas 👥',
+        'Celebración Especial ✨',
       ],
       cake_details: null,
       imageUrl: null,
@@ -63,10 +63,15 @@ export default function DulceBotChat({ onCakeUpdate, isFloating = false, onClose
     'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&q=80'
   )
 
-  const messagesEndRef = useRef(null)
+  const chatContainerRef = useRef(null)
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      })
+    }
   }, [messages, loading])
 
   // Notificar al componente padre sobre cambios en la torta
@@ -127,13 +132,13 @@ export default function DulceBotChat({ onCakeUpdate, isFloating = false, onClose
 
     try {
       const startTime = Date.now()
-      // Enviar historial con el prompt para IA
+      // Enviar historial junto con el estado actual acumulado de la torta para evitar redundancia
       const messagesForAI = [...messages, { role: 'user', text: promptForAI }]
-      const response = await sendChatMessage(messagesForAI, apiKey)
+      const response = await sendChatMessage(messagesForAI, apiKey, currentCake)
 
-      // Garantizar exactamente 5 segundos de espera para que la animación de 3 puntitos sea visible y reflexiva
+      // Pequeña pausa natural para la animación de respuesta (1.2 segundos)
       const elapsed = Date.now() - startTime
-      const minDelay = 5000 // 5 segundos
+      const minDelay = 1200
       if (elapsed < minDelay) {
         await new Promise((resolve) => setTimeout(resolve, minDelay - elapsed))
       }
@@ -239,7 +244,10 @@ export default function DulceBotChat({ onCakeUpdate, isFloating = false, onClose
       </div>
 
       {/* ── Cuerpo de Mensajes ── */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-gradient-to-b from-amber-50/40 via-white to-white">
+      <div
+        ref={chatContainerRef}
+        className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-gradient-to-b from-amber-50/40 via-white to-white"
+      >
         {messages.map((msg, idx) => (
           <div
             key={idx}
@@ -415,8 +423,6 @@ export default function DulceBotChat({ onCakeUpdate, isFloating = false, onClose
             </div>
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
 
       {/* ── Vista Previa de Foto Adjunta (si hay) ── */}

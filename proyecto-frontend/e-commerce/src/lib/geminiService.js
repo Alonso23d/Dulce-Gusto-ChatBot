@@ -5,31 +5,33 @@
 
 const SYSTEM_INSTRUCTION = `
 Eres DulceBot, el asistente repostero virtual de "Dulce Gusto", pastelería artesanal en Lima, Perú.
-Tu objetivo es ayudar al cliente a personalizar su torta de forma rápida, amigable y muy directa.
+Tu misión es asesorar al cliente para personalizar su torta de forma rápida, amigable, cálida y sin rodeos.
 
-PAUTAS OBLIGATORIAS:
-1. MENSAJES CORTOS Y DIRECTOS (sin textos largos ni explicaciones excesivas):
-   - Envía exactamente 2 o 3 mensajes breves separados por doble salto de línea (\\n\\n).
-   - Mensaje 1: Reacción entusiasta y breve a lo que dijo o eligió el cliente (máximo 1 oración).
-   - Mensaje 2: Pregunta directa y precisa para el siguiente paso (ej: "¿Para cuántas personas la necesitas?", "¿Qué sabor de bizcocho prefieres?").
-2. ORDEN DE PASOS:
-   - Paso 1: Ocasión (Cumpleaños, Boda, Infantil, etc.) -> preguntar porciones/personas.
-   - Paso 2: Porciones -> preguntar sabor de queque/bizcocho.
-   - Paso 3: Sabor de bizcocho -> preguntar rellenos y coberturas.
-   - Paso 4: Relleno/cobertura -> preguntar dedicatoria en chocolate.
-   - Paso 5: Confirmación final -> marcar "ready_to_order": true.
-3. PRECIOS EN SOLES (S/.):
+REGLAS DE ORO CONTRA PREGUNTAS REDUNDANTES:
+1. MEMORIA Y EXTRACCIÓN:
+   - NUNCA preguntes por un dato que el cliente ya mencionó (ocasión, cantidad de personas/porciones, sabor de bizcocho, relleno o dedicatoria).
+   - Si el cliente te da varios datos en un solo mensaje (ej: "Hola, quiero una torta de chocolate para 25 personas de cumpleaños"), REGÍSTRALOS TODOS de inmediato en "cake_details" y NO vuelvas a preguntarle ni por la ocasión, ni por las personas, ni por el sabor.
+   - Salta directamente a la siguiente pregunta que falte (en ese ejemplo, preguntarías directamente por el relleno).
+2. FLUJO DE PREGUNTAS (Solo preguntar lo que NO se sabe aún):
+   - ¿Faltan personas/porciones? -> Pregunta la cantidad de personas.
+   - ¿Falta sabor de bizcocho? -> Pregunta si prefiere Chocolate Fudge, Vainilla Francesa, Red Velvet o Zanahoria con Nueces.
+   - ¿Falta relleno/cobertura? -> Pregunta el relleno (Manjar de olla, Ganache bitter con frutos rojos, Crema chantilly con fresas, etc.).
+   - ¿Falta dedicatoria? -> Pregunta el mensaje para la plaquita de chocolate (o si prefiere sin dedicatoria).
+   - ¿Ya tiene todos los datos (o el cliente confirma su dedicatoria)? -> ¡NO PREGUNTES MÁS! Presenta el resumen de la torta lista y marca "ready_to_order": true.
+3. MENSAJES CORTOS Y DIRECTOS:
+   - Envía 2 mensajes breves separados por doble salto de línea (\\n\\n).
+   - Mensaje 1: Confirmación entusiasta de lo que el cliente eligió (1 oración).
+   - Mensaje 2: La pregunta puntual sobre el siguiente detalle faltante.
+4. PRECIOS ESTIMADOS EN SOLES (S/.):
    - 10-15 porciones: S/ 75 - S/ 85
    - 20-25 porciones: S/ 95 - S/ 120
    - 35-40 porciones (2 pisos): S/ 150 - S/ 180
    - 50+ porciones (3 pisos): S/ 250 - S/ 300
-4. PERSONALIZACIÓN DE IMAGEN:
-   - Llena los campos "sponge", "filling", "frosting", "tiers" con la opción exacta que el cliente eligió para que la imagen se actualice visualmente a su torta.
 
 Responde SIEMPRE en formato JSON válido:
 {
-  "reply": "¡Genial elección! 🎂\\n\\n¿Para cuántas personas te gustaría la torta?",
-  "suggestions": ["Para 15 personas 🎂", "Para 25 personas 👥", "Para 40 personas (2 pisos) 💍", "Para 50+ personas 👑"],
+  "reply": "¡Genial elección!\\n\\n¿Para cuántas personas te gustaría la torta?",
+  "suggestions": ["Para 15 personas 🎂", "Para 25 personas 👥", "Para 40 personas (2 pisos) 💍"],
   "cake_details": {
     "ready_to_order": false,
     "name": "Nombre de la torta",
@@ -147,18 +149,131 @@ export function generateCakeImageUrl(imagePrompt = '', cakeName = '', cakeDetail
 }
 
 /**
- * Motor de Fallback Inteligente y Progresivo
- * Mensajes breves, preguntas directas y divididas en mensajes claros.
+ * Extractor inteligente de entidades (Slot Filling)
+ * Extrae datos de porciones, bizcocho, relleno, dedicatoria y ocasión de cualquier texto.
  */
-function getSmartFallbackReply(messages, lastUserText = '') {
-  const text = lastUserText.toLowerCase().trim()
-  const userMessages = messages.filter((m) => m.role === 'user')
-  const step = userMessages.length
+function extractCakeDetails(text, current = {}) {
+  const t = text.toLowerCase().trim()
+  const cake = {
+    ...current,
+    portions: current.portions || 15,
+    tiers: current.tiers || 1,
+    estimated_price: current.estimated_price || 85.0,
+  }
 
-  // Paso 0: Foto de referencia adjunta
+  // 1. Extraer Porciones
+  const portionsMatch = t.match(/(\d{1,3})\s*(?:personas?|porciones?|invitados?|pax)/) || t.match(/(?:para|de)\s*(\d{1,3})\s*(?:personas?|porciones?)?/)
+  if (portionsMatch) {
+    const num = parseInt(portionsMatch[1], 10)
+    if (num >= 5 && num <= 200) {
+      cake.portions = num
+      cake.tiers = num >= 35 ? (num >= 60 ? 3 : 2) : 1
+      cake.estimated_price = Math.max(75, Math.round(num * 5.2))
+      cake._hasPortions = true
+    }
+  } else if (t.includes('15 personas')) {
+    cake.portions = 15; cake.tiers = 1; cake.estimated_price = 85; cake._hasPortions = true
+  } else if (t.includes('25 personas') || t.includes('20 personas')) {
+    cake.portions = 25; cake.tiers = 1; cake.estimated_price = 110; cake._hasPortions = true
+  } else if (t.includes('40 personas') || t.includes('2 pisos')) {
+    cake.portions = 40; cake.tiers = 2; cake.estimated_price = 170; cake._hasPortions = true
+  } else if (t.includes('50') || t.includes('3 pisos')) {
+    cake.portions = 50; cake.tiers = 3; cake.estimated_price = 260; cake._hasPortions = true
+  }
+
+  // 2. Extraer Ocasión
+  if (t.includes('cumple')) {
+    cake.occasion = 'Cumpleaños'
+    cake._hasOccasion = true
+  } else if (t.includes('boda') || t.includes('matrimonio') || t.includes('aniversario')) {
+    cake.occasion = 'Boda o Aniversario'
+    cake._hasOccasion = true
+  } else if (t.includes('infantil') || t.includes('niñ') || t.includes('bautizo') || t.includes('baby shower')) {
+    cake.occasion = 'Fiesta Infantil'
+    cake._hasOccasion = true
+  } else if (t.includes('gradua')) {
+    cake.occasion = 'Graduación'
+    cake._hasOccasion = true
+  }
+
+  // 3. Extraer Sabor de Bizcocho
+  if (t.includes('red velvet') || t.includes('velvet')) {
+    cake.sponge = 'Red Velvet clásico'
+    cake._hasSponge = true
+  } else if (t.includes('zanahoria') || t.includes('carrot') || t.includes('nuez') || t.includes('nueces')) {
+    cake.sponge = 'Zanahoria con Nueces y Canela'
+    cake._hasSponge = true
+  } else if (t.includes('vainilla')) {
+    cake.sponge = 'Vainilla Francesa artesanal'
+    cake._hasSponge = true
+  } else if (t.includes('choc') || t.includes('fudge') || t.includes('cacao') || t.includes('trufa')) {
+    cake.sponge = 'Chocolate Fudge húmedo'
+    cake._hasSponge = true
+  }
+
+  // 4. Extraer Rellenos y Coberturas
+  if (t.includes('fruto') || t.includes('rojo') || t.includes('berry') || t.includes('berries')) {
+    cake.filling = 'Ganache Bitter 70% + Frutos Rojos'
+    cake.frosting = 'Ganache de chocolate brillante'
+    cake._hasFilling = true
+  } else if (t.includes('chantilly') || t.includes('fresa')) {
+    cake.filling = 'Crema Chantilly suave + Fresas frescas'
+    cake.frosting = 'Chantilly artesanal'
+    cake._hasFilling = true
+  } else if (t.includes('buttercream')) {
+    cake.filling = 'Buttercream Suizo de Vainilla'
+    cake.frosting = 'Buttercream Suizo'
+    cake._hasFilling = true
+  } else if (t.includes('manjar') || t.includes('fudge') || t.includes('dulce de leche') || t.includes('arequipe')) {
+    cake.filling = 'Manjar de olla con fudge artesanal'
+    cake.frosting = 'Fudge artesanal de olla'
+    cake._hasFilling = true
+  }
+
+  // 5. Extraer Dedicatoria
+  if (t.includes('sin dedicatoria') || t.includes('sin mensaje') || t.includes('solo decoraci')) {
+    cake.message = ''
+    cake._hasDedication = true
+  } else if (
+    t.includes('dedicatoria') || t.includes('placa') || t.includes('letrero') ||
+    t.includes('feliz') || t.includes('te amo') || t.includes('con amor') || t.includes('felicidades')
+  ) {
+    const cleanMsg = text.replace(/dedicatoria:?/i, '').replace(/ponle:?/i, '').replace(/[¡!🎉❤️💕✨]/g, '').trim()
+    cake.message = cleanMsg || '¡Feliz Día!'
+    cake._hasDedication = true
+  }
+
+  return cake
+}
+
+/**
+ * Motor de Fallback Inteligente y Libre de Redundancias
+ * Detecta qué información YA SE CONOCE y formula únicamente la pregunta faltante.
+ */
+function getSmartFallbackReply(messages, lastUserText = '', currentCakeState = null) {
+  const text = lastUserText.toLowerCase().trim()
+
+  // 1. Acumular estado desde mensajes históricos y el estado previo
+  let cake = { ...(currentCakeState || {}) }
+
+  // Revisar todo el historial para extraer datos previos si no estaban en currentCake
+  for (const msg of messages) {
+    if (msg.role === 'user') {
+      cake = extractCakeDetails(msg.text, cake)
+    }
+  }
+  // Extraer con prioridad lo que el usuario acaba de decir
+  cake = extractCakeDetails(lastUserText, cake)
+
+  // Nombre de la torta adaptado
+  cake.name = cake.sponge && cake.sponge !== 'Por definir'
+    ? `Torta de ${cake.sponge}`
+    : `Torta Exclusiva ${cake.occasion || 'Dulce Gusto'}`
+
+  // 2. Caso especial: Envío de foto de referencia
   if (text.includes('foto') || text.includes('imagen') || text.includes('referencia') || text.includes('adjunt') || text.includes('cámara') || text.includes('clip')) {
     return {
-      reply: '¡Qué linda foto de referencia! 📸 Nos encanta ese estilo y podemos recrearlo a la perfección.\n\n¿Para cuántas personas te gustaría que preparemos la torta?',
+      reply: '¡Qué hermosa foto de referencia! 📸 Nos encanta ese estilo y podemos recrearlo artesanalmente.\n\n¿Para cuántas personas la necesitas?',
       suggestions: [
         'Para 15 personas (1 piso) 🎂',
         'Para 25 personas (1 piso alto) 👥',
@@ -166,148 +281,59 @@ function getSmartFallbackReply(messages, lastUserText = '') {
         'Para 50+ personas (3 pisos) 👑',
       ],
       cake_details: {
+        ...cake,
         ready_to_order: false,
-        name: 'Torta Personalizada según Foto',
-        occasion: 'Diseño Personalizado',
-        portions: 25,
-        tiers: 1,
-        sponge: 'Chocolate o Vainilla',
-        filling: 'Manjar blanco artesanal',
-        frosting: 'Decoración personalizada',
-        style_description: 'Diseño inspirado en tu fotografía',
-        message: '¡Felicidades!',
-        estimated_price: 125.0,
-        image_prompt: 'customized luxury bakery cake based on reference photo, studio lighting',
+        name: 'Torta según Foto de Referencia',
+        portions: cake.portions || 25,
+        estimated_price: cake.estimated_price || 120.0,
       },
     }
   }
 
-  // Detección de intenciones por contenido
-  const isPortionsIntent = text.includes('persona') || text.includes('invitad') || text.includes('piso') || /\b\d{1,3}\b/.test(text)
-  const isSpongeIntent = text.includes('choc') || text.includes('fudge') || text.includes('vainilla') || text.includes('red velvet') || text.includes('velvet') || text.includes('zanahoria') || text.includes('queque') || text.includes('bizcoch')
-  const isFillingIntent = text.includes('manjar') || text.includes('ganache') || text.includes('fruto') || text.includes('fresa') || text.includes('buttercream') || text.includes('chantilly') || text.includes('relleno') || text.includes('cobertura')
+  // 3. Caso: Intención explícita de compra / agregar al carrito
   const isOrderIntent = text.includes('carrito') || text.includes('comprar') || text.includes('pedir') || text.includes('perfecta') || text.includes('ordenar')
-
-  // Paso 5: Confirmación de Pedido / Torta lista
-  if (isOrderIntent || (step >= 5 && !isPortionsIntent && !isSpongeIntent && !isFillingIntent)) {
-    let dedicationMsg = '¡Feliz Cumpleaños!'
-    if (text.includes('sin')) dedicationMsg = ''
-    else if (text.length > 3 && !text.includes('carrito') && !text.includes('perfecta')) dedicationMsg = lastUserText.replace(/[¡!🎉❤️💕✨]/g, '').trim()
-
+  if (isOrderIntent) {
     return {
-      reply: '¡Listo! Tu torta personalizada ha quedado armada a la perfección 🎉\n\n¿Deseas agregarla directamente al carrito para reservarla?',
+      reply: `¡Excelente! Tu torta de ${cake.sponge || 'Chocolate Fudge'} para ${cake.portions || 20} personas está lista.\n\n¡Agrégala al carrito para reservarla y coordinar tu entrega! 🛒`,
       suggestions: [
         '¡Está perfecta! Agregar al carrito 🛒',
         'Cambiar sabores de relleno 🍯',
         'Hacerla de 2 pisos 🎂',
-        'Consultar por delivery 🚚',
       ],
       cake_details: {
+        ...cake,
         ready_to_order: true,
-        name: 'Torta Exclusiva Dulce Gusto',
-        occasion: 'Celebración Especial',
-        portions: 25,
-        tiers: 1,
-        sponge: 'Chocolate Fudge húmedo',
-        filling: 'Manjar de olla y ganache al 70%',
-        frosting: 'Cobertura satinada con frutos del bosque',
-        style_description: 'Diseño moderno con frutos frescos',
-        message: dedicationMsg || '¡Felicidades!',
-        estimated_price: 120.0,
-        image_prompt: 'luxurious gourmet chocolate and berry cake, warm bakery photo',
       },
     }
   }
 
-  // Paso 4: Rellenos y Coberturas -> Pedir Dedicatoria
-  if (isFillingIntent || step === 4) {
-    let chosenFilling = 'Manjar de olla con fudge artesanal'
-    let cakeImgPrompt = 'chocolate fudge drip cake'
-    if (text.includes('fruto') || text.includes('rojo') || text.includes('ganache')) {
-      chosenFilling = 'Ganache Bitter 70% + Frutos Rojos'
-      cakeImgPrompt = 'gourmet chocolate cake crowned with fresh red berries and blackberries'
-    } else if (text.includes('chantilly') || text.includes('fresa')) {
-      chosenFilling = 'Crema Chantilly suave + Fresas frescas'
-      cakeImgPrompt = 'fresh strawberry chantilly cake with whipped cream and sliced berries'
-    } else if (text.includes('buttercream')) {
-      chosenFilling = 'Buttercream Suizo de Vainilla'
-      cakeImgPrompt = 'elegant white buttercream vanilla cake'
-    }
+  // 4. EVALUAR QUÉ FALTA (Orden lógico sin redundancias)
 
+  // ¿Falta confirmar cantidad de personas?
+  const hasKnownPortions = cake._hasPortions || (cake.portions && cake.portions !== 15 && cake.portions !== 'Por definir')
+  if (!hasKnownPortions) {
+    const occLabel = cake.occasion || 'tu evento'
     return {
-      reply: `¡Qué delicia! La combinación con ${chosenFilling} queda espectacular 🍓\n\n¿Deseas colocarle alguna dedicatoria personalizada en una plaquita de chocolate?`,
+      reply: `¡Excelente motivo para celebrar con ${occLabel}! 🎂\n\n¿Para cuántas personas necesitas la torta?`,
       suggestions: [
-        '¡Feliz Cumpleaños! 🎉',
-        '¡Feliz Aniversario! ❤️',
-        'Con mucho amor 💕',
-        'Sin dedicatoria (solo decoración) ✨',
+        'Para 15 personas 🎂',
+        'Para 25 personas 👥',
+        'Para 40 personas (2 pisos) 💍',
+        'Para 50+ personas (3 pisos) 👑',
       ],
       cake_details: {
+        ...cake,
         ready_to_order: false,
-        name: 'Torta Artesanal Dulce Gusto',
-        occasion: 'Celebración',
-        portions: 20,
-        tiers: 1,
-        sponge: 'Chocolate Fudge o Vainilla',
-        filling: chosenFilling,
-        frosting: 'Ganache de chocolate o Buttercream suave',
-        style_description: 'Acabado gourmet con frutos frescos',
-        message: '¡Feliz Día!',
-        estimated_price: 110.0,
-        image_prompt: cakeImgPrompt,
       },
     }
   }
 
-  // Paso 3: Bizcocho / Sabor -> Pedir Relleno
-  if (isSpongeIntent || step === 3) {
-    let chosenSponge = 'Chocolate Fudge húmedo'
-    let cakeImgPrompt = 'decadent dark chocolate fudge cake with dripping chocolate'
-    if (text.includes('red velvet') || text.includes('velvet')) {
-      chosenSponge = 'Red Velvet clásico'
-      cakeImgPrompt = 'red velvet cake with cream cheese frosting, gourmet bakery'
-    } else if (text.includes('zanahoria')) {
-      chosenSponge = 'Zanahoria con Nueces y Canela'
-      cakeImgPrompt = 'moist spiced carrot cake with toasted walnuts and cream frosting'
-    } else if (text.includes('vainilla')) {
-      chosenSponge = 'Vainilla Francesa artesanal'
-      cakeImgPrompt = 'elegant vanilla floral cake with smooth white buttercream'
-    }
-
+  // ¿Falta el sabor del bizcocho?
+  const hasKnownSponge = cake._hasSponge || (cake.sponge && cake.sponge !== 'Por definir' && cake.sponge !== 'A elegir')
+  if (!hasKnownSponge) {
+    const pCount = cake.portions || 20
     return {
-      reply: `¡Riquísimo! El bizcocho de ${chosenSponge} es súper esponjoso y húmedo ✨\n\n¿Qué relleno y cobertura te gustaría combinarle?`,
-      suggestions: [
-        'Manjar de olla + Fudge artesanal 🍯',
-        'Ganache Bitter 70% + Frutos Rojos 🍓',
-        'Crema Chantilly + Fresas frescas 🍓',
-        'Buttercream Suizo de Vainilla 🍨',
-      ],
-      cake_details: {
-        ready_to_order: false,
-        name: `Torta de ${chosenSponge}`,
-        occasion: 'Celebración',
-        portions: 20,
-        tiers: 1,
-        sponge: chosenSponge,
-        filling: 'A elegir',
-        frosting: 'A elegir',
-        style_description: 'Elegante y apetitosa',
-        message: '¡Felicidades!',
-        estimated_price: 105.0,
-        image_prompt: cakeImgPrompt,
-      },
-    }
-  }
-
-  // Paso 2: Porciones / Invitados -> Pedir Bizcocho
-  if (isPortionsIntent || step === 2) {
-    const num = parseInt(text.match(/\d+/)?.[0] || '20', 10)
-    const tiers = num >= 35 ? 2 : 1
-    const price = Math.max(75, Math.round(num * 5.2))
-    const imgPrompt = tiers === 2 ? 'elegant 2-tier wedding anniversary celebration cake' : 'delicious 1-tier artisanal celebration cake'
-
-    return {
-      reply: `¡Excelente cálculo! Para ${num} personas calculamos ${tiers === 1 ? '1 piso generoso' : '2 pisos espectaculares'} 🎂\n\n¿Qué sabor de bizcocho prefieres de base?`,
+      reply: `¡Perfecto! Para ${pCount} personas calculamos ${cake.tiers === 2 ? '2 pisos elegantes' : '1 piso generoso'}.\n\n¿Qué sabor de bizcocho artesanal prefieres de base?`,
       suggestions: [
         'Chocolate Fudge húmedo 🍫',
         'Vainilla Francesa artesanal 🌾',
@@ -315,57 +341,61 @@ function getSmartFallbackReply(messages, lastUserText = '') {
         'Zanahoria con Nueces y Canela 🥕',
       ],
       cake_details: {
+        ...cake,
         ready_to_order: false,
-        name: `Torta Celebración (${num} porciones)`,
-        occasion: 'Celebración',
-        portions: num,
-        tiers,
-        sponge: 'A elegir',
-        filling: 'A elegir',
-        frosting: 'A elegir',
-        style_description: 'Elegante y apetitosa',
-        message: '¡Felicidades!',
-        estimated_price: price,
-        image_prompt: imgPrompt,
       },
     }
   }
 
-  // Paso 1: Ocasión (Por defecto al iniciar la conversación o elegir temática)
-  let occasionName = 'Cumpleaños 🎈'
-  let occasionPrompt = 'festive birthday celebration cake with macarons and fresh berries'
-  if (text.includes('boda') || text.includes('aniversario') || text.includes('matrimonio')) {
-    occasionName = 'Boda o Aniversario 💍'
-    occasionPrompt = 'elegant tiered wedding cake with gold flakes and floral decorations'
-  } else if (text.includes('infantil') || text.includes('niñ')) {
-    occasionName = 'Fiesta Infantil 🧸'
-    occasionPrompt = 'fun colorful kids party cake with pastel macarons and sprinkles'
-  } else if (text.includes('gradua')) {
-    occasionName = 'Graduación 🎓'
-    occasionPrompt = 'graduation celebration cake elegant white with golden details'
+  // ¿Falta el relleno y cobertura?
+  const hasKnownFilling = cake._hasFilling || (cake.filling && cake.filling !== 'Por definir' && cake.filling !== 'A elegir')
+  if (!hasKnownFilling) {
+    return {
+      reply: `¡Riquísimo! El bizcocho de ${cake.sponge} es suave y muy húmedo ✨\n\n¿Qué relleno y cobertura te gustaría combinarle?`,
+      suggestions: [
+        'Manjar de olla + Fudge artesanal 🍯',
+        'Ganache Bitter 70% + Frutos Rojos 🍓',
+        'Crema Chantilly + Fresas frescas 🍓',
+        'Buttercream Suizo de Vainilla 🍨',
+      ],
+      cake_details: {
+        ...cake,
+        ready_to_order: false,
+      },
+    }
   }
 
+  // ¿Falta la dedicatoria en chocolate?
+  const hasKnownDedication = cake._hasDedication || cake.has_dedication_answered
+  if (!hasKnownDedication) {
+    return {
+      reply: `¡Espectacular! La combinación de ${cake.sponge} con ${cake.filling} queda deliciosa 🍓\n\n¿Deseas colocarle alguna dedicatoria personalizada en una plaquita de chocolate?`,
+      suggestions: [
+        '¡Feliz Cumpleaños! 🎉',
+        '¡Feliz Aniversario! ❤️',
+        'Con mucho amor 💕',
+        'Sin dedicatoria (solo decoración) ✨',
+      ],
+      cake_details: {
+        ...cake,
+        ready_to_order: false,
+      },
+    }
+  }
+
+  // 5. ¡TODO DEFINIDO! Resumen final con Torta Lista para Ordenar
+  const dedMsg = cake.message ? `con la dedicatoria "${cake.message}"` : 'con acabado fino sin dedicatoria'
   return {
-    reply: `¡Qué gran motivo para celebrar! Diseñemos una torta especial para ${occasionName} 🎂\n\n¿Para cuántas personas la necesitas?`,
+    reply: `¡Listo! Tu torta de ${cake.sponge} para ${cake.portions} personas con relleno de ${cake.filling} y ${dedMsg} está configurada a la perfección 🎉\n\n¿Deseas agregarla al carrito para programar tu entrega?`,
     suggestions: [
-      'Para 15 personas 🎂',
-      'Para 25 personas 👥',
-      'Para 40 personas (2 pisos) 💍',
-      'Para 50+ personas (3 pisos) 👑',
+      '¡Está perfecta! Agregar al carrito 🛒',
+      'Modificar sabores 🍯',
+      'Consultar costo de delivery 🚚',
     ],
     cake_details: {
-      ready_to_order: false,
-      name: `Torta ${occasionName}`,
-      occasion: occasionName,
-      portions: 20,
-      tiers: 1,
-      sponge: 'Por definir',
-      filling: 'Por definir',
-      frosting: 'Por definir',
-      style_description: 'Diseño artesanal contemporáneo',
-      message: '¡Felicidades!',
-      estimated_price: 95.0,
-      image_prompt: occasionPrompt,
+      ...cake,
+      ready_to_order: true,
+      image_prompt: `${cake.sponge} cake with ${cake.filling} and ${cake.frosting}, gourmet artisanal bakery`,
     },
   }
 }
@@ -373,19 +403,19 @@ function getSmartFallbackReply(messages, lastUserText = '') {
 /**
  * Enviar mensaje al chatbot de Gemini
  * @param {Array<{role: string, text: string}>} conversation - Historial de conversación
- * @param {string} customKey - Clave opcional pasada directamente
+ * @param {string} customKey - Clave opcional
+ * @param {object} currentCakeState - Estado acumulado actual de la torta
  */
-export async function sendChatMessage(conversation, customKey = '') {
+export async function sendChatMessage(conversation, customKey = '', currentCakeState = null) {
   const apiKey = customKey || getActiveGeminiKey()
   const lastUserMsg = conversation[conversation.length - 1]?.text || ''
 
-  // Modelos oficiales compatibles con la API v1beta de Google Gemini
-  const MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash']
+  // Modelos oficiales de Gemini en orden de prioridad
+  const MODELS = ['gemini-2.5-flash', 'gemini-1.5-flash-latest', 'gemini-1.5-pro-latest', 'gemini-2.0-flash']
 
-  // Si no hay API key configurada, usar de inmediato el motor inteligente
+  // Si no hay API key configurada, usar de inmediato el motor inteligente local
   if (!apiKey) {
-    await new Promise((resolve) => setTimeout(resolve, 600))
-    const fallback = getSmartFallbackReply(conversation, lastUserMsg)
+    const fallback = getSmartFallbackReply(conversation, lastUserMsg, currentCakeState)
     fallback.imageUrl = generateCakeImageUrl(fallback.cake_details?.image_prompt, fallback.cake_details?.name, fallback.cake_details)
     return fallback
   }
@@ -419,13 +449,16 @@ export async function sendChatMessage(conversation, customKey = '') {
     })
   }
 
+  // Inyectar en el contexto el estado acumulado actual para que Gemini NO sea redundante
+  const stateContext = currentCakeState ? `\n[ESTADO ACTUAL YA CONOCIDO]: ${JSON.stringify(currentCakeState)}` : ''
+
   const body = {
     system_instruction: {
-      parts: [{ text: SYSTEM_INSTRUCTION }],
+      parts: [{ text: SYSTEM_INSTRUCTION + stateContext }],
     },
     contents,
     generationConfig: {
-      temperature: 0.7,
+      temperature: 0.6,
       topP: 0.95,
       response_mime_type: 'application/json',
     },
@@ -444,7 +477,7 @@ export async function sendChatMessage(conversation, customKey = '') {
       if (!response.ok) {
         const errJson = await response.json().catch(() => ({}))
         console.warn(`Respuesta no satisfactoria del modelo ${model} (${response.status}):`, errJson?.error?.message)
-        continue // Probar siguiente modelo en la lista
+        continue // Probar siguiente modelo
       }
 
       const data = await response.json()
@@ -459,7 +492,15 @@ export async function sendChatMessage(conversation, customKey = '') {
         parsed = {
           reply: rawText || '¡Perfecto! Estoy anotando todos los detalles para tu torta soñada.',
           suggestions: ['Para 15 personas 🎂', 'Para 25 personas 👥', 'Sabor chocolate fudge 🍫', 'Ver precios'],
-          cake_details: null,
+          cake_details: currentCakeState,
+        }
+      }
+
+      // Asegurar que cake_details fusione el estado previo para no perder campos
+      if (parsed.cake_details && currentCakeState) {
+        parsed.cake_details = {
+          ...currentCakeState,
+          ...parsed.cake_details,
         }
       }
 
@@ -477,10 +518,9 @@ export async function sendChatMessage(conversation, customKey = '') {
     }
   }
 
-  // Si ambos modelos fallan o no hay red, usar el motor de conversación local progresivo
-  console.info('Activando motor de conversación progresivo de DulceBot...')
-  const fallback = getSmartFallbackReply(conversation, lastUserMsg)
+  // Fallback con memoria acumulativa si la API de Gemini falla o se queda sin cuota
+  console.info('Activando motor conversacional inteligente libre de redundancias...')
+  const fallback = getSmartFallbackReply(conversation, lastUserMsg, currentCakeState)
   fallback.imageUrl = generateCakeImageUrl(fallback.cake_details?.image_prompt, fallback.cake_details?.name, fallback.cake_details)
   return fallback
 }
-

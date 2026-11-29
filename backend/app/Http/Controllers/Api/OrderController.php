@@ -26,7 +26,9 @@ class OrderController extends Controller
             'payment_method' => 'required|in:yape,plin,visa,bcp,transfer,cash',
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'required',
+            'items.*.product_name' => 'nullable|string',
+            'items.*.unit_price' => 'nullable|numeric',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.size' => 'nullable|string',
             'items.*.customization' => 'nullable|string',
@@ -39,25 +41,50 @@ class OrderController extends Controller
             $subtotal = 0;
             $orderItems = [];
 
+            // Producto base para pedidos personalizados con IA
+            $customBaseProduct = Product::where('slug', 'torta-personalizada-ia')->first() ?? Product::first();
+
             foreach ($data['items'] as $item) {
-                $product = Product::findOrFail($item['product_id']);
-                if ($product->stock < $item['quantity']) {
+                $rawProductId = $item['product_id'];
+                $isCustom = !is_numeric($rawProductId) || str_starts_with((string)$rawProductId, 'custom-');
+
+                if ($isCustom) {
+                    $product = $customBaseProduct;
+                } else {
+                    $product = Product::find($rawProductId) ?? $customBaseProduct;
+                }
+
+                if (!$isCustom && $product->stock < $item['quantity']) {
                     return response()->json([
                         'message' => "Stock insuficiente para {$product->name}.",
                     ], 422);
                 }
-                $itemSubtotal = $product->price * $item['quantity'];
+
+                // Usar precio personalizado si viene en el request
+                $unitPrice = isset($item['unit_price']) && is_numeric($item['unit_price'])
+                    ? (float)$item['unit_price']
+                    : (float)$product->price;
+
+                $productName = !empty($item['product_name'])
+                    ? $item['product_name']
+                    : $product->name;
+
+                $itemSubtotal = $unitPrice * $item['quantity'];
                 $subtotal += $itemSubtotal;
+
                 $orderItems[] = [
                     'product_id' => $product->id,
-                    'product_name' => $product->name,
+                    'product_name' => $productName,
                     'size' => $item['size'] ?? null,
                     'customization' => $item['customization'] ?? null,
                     'quantity' => $item['quantity'],
-                    'unit_price' => $product->price,
+                    'unit_price' => $unitPrice,
                     'subtotal' => $itemSubtotal,
                 ];
-                $product->decrement('stock', $item['quantity']);
+
+                if (!$isCustom && $product->stock > 0) {
+                    $product->decrement('stock', $item['quantity']);
+                }
             }
 
             $total = $subtotal + $deliveryCost;
@@ -94,6 +121,33 @@ class OrderController extends Controller
             ->firstOrFail();
 
         return response()->json($order);
+    }
+
+    public function myOrders(Request $request)
+    {
+        $user = $request->user('sanctum');
+        $email = $request->query('email') ?? $user?->email;
+
+        if (!$user && !$email) {
+            return response()->json([]);
+        }
+
+        $query = Order::with(['items', 'delivery.driver']);
+
+        if ($user) {
+            $query->where(function ($q) use ($user, $email) {
+                $q->where('user_id', $user->id);
+                if ($email) {
+                    $q->orWhere('customer_email', $email);
+                }
+            });
+        } elseif ($email) {
+            $query->where('customer_email', $email);
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')->get();
+
+        return response()->json($orders);
     }
 
     public function index(Request $request)

@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingCart, Star, Cake } from 'lucide-react'
 import { useCartStore } from '../store/useCartStore'
 import toast from 'react-hot-toast'
 
 export default function ProductCard({ product }) {
+  const [imgError, setImgError] = useState(false)
   const addItem = useCartStore((s) => s.addItem)
 
   const handleAdd = (e) => {
@@ -19,14 +21,15 @@ export default function ProductCard({ product }) {
     >
       {/* Image */}
       <div className="relative aspect-square bg-gradient-to-br from-brand-50 to-rose-50 overflow-hidden">
-        {product.image ? (
+        {product.image && !imgError ? (
           <img
             src={product.image}
             alt={product.name}
+            onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center"><Cake size={48} className="text-brand-200" /></div>
+          <div className="w-full h-full flex items-center justify-center"><Cake size={48} className="text-brand-300" /></div>
         )}
         {product.is_featured && (
           <span className="absolute top-3 left-3 badge bg-brand-600 text-white text-xs">

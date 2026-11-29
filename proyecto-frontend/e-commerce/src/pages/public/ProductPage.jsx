@@ -64,11 +64,16 @@ export default function ProductPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
         {/* Image */}
-        <div className="aspect-square bg-gradient-to-br from-brand-50 to-rose-50 rounded-3xl overflow-hidden">
+        <div className="aspect-square bg-gradient-to-br from-brand-50 to-rose-50 rounded-3xl overflow-hidden flex items-center justify-center">
           {product.image ? (
-            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+            <img
+              src={product.image}
+              alt={product.name}
+              onError={(e) => { e.currentTarget.style.display = 'none' }}
+              className="w-full h-full object-cover"
+            />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[120px]">🎂</div>
+            <div className="text-[120px]">🎂</div>
           )}
         </div>
 

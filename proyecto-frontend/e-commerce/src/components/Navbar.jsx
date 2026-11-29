@@ -173,6 +173,8 @@ export default function Navbar() {
   const navigate = useNavigate()
 
   const handleLogout = async () => {
+    useCartStore.getState().clear()
+    localStorage.removeItem('dulce_last_order')
     await logout()
     toast.success('Sesión cerrada')
     navigate('/')
@@ -182,6 +184,7 @@ export default function Navbar() {
     { to: '/',             label: 'Inicio',       end: true },
     { to: '/catalogo',     label: 'Catálogo' },
     { to: '/personalizar', label: 'Pide con IA',  isAi: true },
+    { to: '/mis-pedidos',  label: 'Mis Pedidos' },
     { to: '/nosotros',     label: 'Nosotros' },
   ]
 
@@ -230,12 +233,20 @@ export default function Navbar() {
         {/* Auth */}
         {user ? (
           <div className="hidden md:flex items-center gap-2 shrink-0">
-            <span className="text-base text-gray-600 font-medium flex items-center gap-1.5">
-              <User size={18} className="text-brand-600" />
-              {user.name.split(' ')[0]}
-            </span>
-            <button onClick={handleLogout} className="p-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-500">
-              <LogOut size={20} />
+            <Link
+              to="/mis-pedidos"
+              className="text-sm text-gray-700 font-semibold px-3 py-1.5 rounded-xl hover:bg-gray-100 transition-colors flex items-center gap-1.5 border border-transparent hover:border-gray-200"
+              title="Ir a Mis Pedidos"
+            >
+              <User size={16} className="text-brand-600" />
+              <span>{user.name.split(' ')[0]}</span>
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-xl hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700"
+              title="Cerrar sesión"
+            >
+              <LogOut size={18} />
             </button>
           </div>
         ) : (

@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\ProductController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->name('login');
 Route::post('/auth/register', [AuthController::class, 'register']);
 
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -22,6 +22,7 @@ Route::get('/products/{product:slug}', [ProductController::class, 'show']);
 Route::get('/delivery/zones', [DeliveryController::class, 'zones']);
 
 Route::post('/orders', [OrderController::class, 'store']);
+Route::get('/orders/my-orders', [OrderController::class, 'myOrders']);
 Route::get('/orders/track/{orderNumber}', [OrderController::class, 'track']);
 Route::post('/orders/{order}/voucher', [OrderController::class, 'uploadVoucher']);
 
