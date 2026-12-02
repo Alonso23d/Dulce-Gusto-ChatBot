@@ -40,6 +40,8 @@ const NAV_GROUPS = [
   },
 ]
 
+const STORE_URL = import.meta.env.VITE_STORE_URL || 'http://localhost:5173'
+
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
 
 function TopBar({ user, dark, toggle, onLogout, pendingCount }) {
@@ -83,7 +85,7 @@ function TopBar({ user, dark, toggle, onLogout, pendingCount }) {
       <div className="flex items-center gap-2.5 shrink-0">
         {/* Acceso a la tienda pública */}
         <a
-          href="http://localhost:5173"
+          href={STORE_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200/80 px-3 py-1.5 rounded-xl transition-all shadow-2xs"
@@ -146,7 +148,7 @@ function TopBar({ user, dark, toggle, onLogout, pendingCount }) {
 
               <div className="p-1">
                 <a
-                  href="http://localhost:5173"
+                  href={STORE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl transition-colors ${dark ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-50'}`}

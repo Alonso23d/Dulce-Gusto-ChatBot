@@ -73,8 +73,8 @@ export default function OrdersPage() {
   const sub = dark ? 'text-gray-400' : 'text-gray-500'
   const cardCls = dark ? 'bg-[#1a1122] border-gray-800' : 'bg-white border-[#f0e4d8]'
 
-  // Base URL para vouchers locales
-  const backendBase = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/api\/?$/, '')
+  // Base URL para vouchers
+  const backendBase = (import.meta.env.VITE_API_URL || 'https://dulce-gusto-backend-c299.onrender.com/api').replace(/\/api\/?$/, '')
 
   return (
     <div className="p-5 sm:p-8 space-y-6 animate-in fade-in duration-200">

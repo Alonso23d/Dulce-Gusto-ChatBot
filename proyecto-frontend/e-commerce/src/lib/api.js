@@ -2,7 +2,7 @@ import axios from 'axios'
 
 const api = axios.create({
   // Cambiamos el localhost de respaldo por tu URL real de Render
-  baseURL: import.meta.env.VITE_API_URL || 'https://dulce-gusto-backend.onrender.com/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://dulce-gusto-backend-c299.onrender.com/api',
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 })
 
