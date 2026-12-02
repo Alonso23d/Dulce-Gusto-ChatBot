@@ -1,7 +1,11 @@
 vendor
 node_modules
 .env
+.env.*
+!.env.example
 .git
 .vscode
 .idea
 *.log
+public/storage
+public/hot
